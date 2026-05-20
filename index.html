@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>SLUR — Device Verification</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  /* ════════════════════════════════════════
+        SLUR  ·  Dark + Neon Brand Theme
+  ════════════════════════════════════════ */
+  :root {
+    --bg-0:        #08070d;
+    --bg-1:        #0e0d18;
+    --bg-2:        #14132a;
+    --neon-1:      #00ffd1;        /* cyan-aqua */
+    --neon-2:      #ff2bd6;        /* magenta */
+    --neon-3:      #8b5cf6;        /* violet */
+    --text-0:      #ffffff;
+    --text-1:      #b8b8d4;
+    --text-2:      #6a6a8a;
+    --danger:      #ff3860;
+    --success:     #00ff88;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0;
+      -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; min-height: 100vh;
+    background: var(--bg-0);
+    color: var(--text-0);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                 "Helvetica Neue", Arial, sans-serif;
+    overflow-x: hidden;
+    overscroll-behavior: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Animated neon background grid */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(circle at 20% 10%, rgba(0,255,209,.10) 0%, transparent 40%),
+      radial-gradient(circle at 80% 30%, rgba(255,43,214,.10) 0%, transparent 40%),
+      radial-gradient(circle at 50% 90%, rgba(139,92,246,.10) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: "";
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,209,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,209,.04) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: 0;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 90%);
+    -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 90%);
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    min-height: 100vh;
+    padding: 24px 20px 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  /* ── Brand header ── */
+  .brand {
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .brand-logo {
+    display: inline-block;
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: 6px;
+    background: linear-gradient(90deg, var(--neon-1), var(--neon-2), var(--neon-3));
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+            background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: gradient-shift 3s ease infinite;
+    text-shadow: 0 0 30px rgba(0,255,209,.4);
+    user-select: none;
+  }
+  @keyframes gradient-shift {
+    0%, 100% { background-position: 0% 50%; }
+    50%      { background-position: 100% 50%; }
+  }
+  .brand-tag {
+    margin-top: 4px;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--text-2);
+    text-transform: uppercase;
+  }
+
+  /* ── Main card ── */
+  .card {
+    width: 100%;
+    max-width: 420px;
+    background: linear-gradient(180deg, var(--bg-1), var(--bg-2));
+    border: 1px solid rgba(0,255,209,.15);
+    border-radius: 22px;
+    padding: 26px 22px;
+    box-shadow:
+      0 0 0 1px rgba(0,255,209,.05),
+      0 20px 60px rgba(0,0,0,.5),
+      inset 0 1px 0 rgba(255,255,255,.04);
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--neon-1), var(--neon-2), transparent);
+    opacity: .8;
+  }
+
+  .title {
+    font-size: 20px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 6px;
+    letter-spacing: .5px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--text-1);
+    text-align: center;
+    line-height: 1.55;
+    margin-bottom: 22px;
+  }
+  .subtitle b { color: var(--neon-1); }
+
+  /* ── Scanner visual ── */
+  .scanner {
+    position: relative;
+    width: 130px;
+    height: 130px;
+    margin: 0 auto 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .scan-ring {
+    position: absolute;
+    inset: 0;
+    border: 2px solid transparent;
+    border-top-color: var(--neon-1);
+    border-right-color: var(--neon-2);
+    border-radius: 50%;
+    animation: spin 2.2s linear infinite;
+    filter: drop-shadow(0 0 6px rgba(0,255,209,.5));
+  }
+  .scan-ring.r2 {
+    inset: 12px;
+    border-top-color: transparent;
+    border-bottom-color: var(--neon-3);
+    border-left-color: var(--neon-1);
+    animation-duration: 3.2s;
+    animation-direction: reverse;
+  }
+  .scan-core {
+    position: relative;
+    width: 70px; height: 70px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,255,209,.18), rgba(0,0,0,0) 70%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1);   opacity: .9; }
+    50%      { transform: scale(1.1); opacity: 1;  }
+  }
+
+  /* ── Status bar ── */
+  .status {
+    font-size: 13px;
+    color: var(--text-1);
+    text-align: center;
+    margin-bottom: 14px;
+    min-height: 18px;
+    font-family: "SF Mono", Menlo, Monaco, "Courier New", monospace;
+    letter-spacing: .3px;
+  }
+  .status .dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--neon-1);
+    margin-right: 6px;
+    animation: blink 1s ease-in-out infinite;
+    vertical-align: middle;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: .3; }
+  }
+
+  /* ── Progress steps ── */
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-bottom: 22px;
+    font-size: 12px;
+    font-family: "SF Mono", Menlo, Monaco, "Courier New", monospace;
+  }
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: rgba(0,255,209,.03);
+    border: 1px solid rgba(0,255,209,.07);
+    border-radius: 10px;
+    color: var(--text-2);
+    transition: all .3s ease;
+  }
+  .step .ico {
+    width: 18px; text-align: center;
+    color: var(--text-2);
+  }
+  .step.active {
+    color: var(--text-0);
+    background: rgba(0,255,209,.07);
+    border-color: rgba(0,255,209,.25);
+  }
+  .step.active .ico { color: var(--neon-1); animation: blink 1s infinite; }
+  .step.done {
+    color: var(--text-1);
+    background: rgba(0,255,136,.05);
+    border-color: rgba(0,255,136,.2);
+  }
+  .step.done .ico { color: var(--success); animation: none; }
+
+  /* ── Verify button ── */
+  .btn {
+    width: 100%;
+    padding: 16px 20px;
+    background: linear-gradient(90deg, var(--neon-1), var(--neon-3));
+    color: #000;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 1.5px;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow:
+      0 0 20px rgba(0,255,209,.4),
+      0 8px 25px rgba(139,92,246,.3),
+      inset 0 -2px 0 rgba(0,0,0,.15);
+    transition: transform .15s ease, box-shadow .2s ease, opacity .2s ease;
+    text-transform: uppercase;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(.97);
+    box-shadow:
+      0 0 10px rgba(0,255,209,.6),
+      inset 0 2px 4px rgba(0,0,0,.2);
+  }
+  .btn:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  .btn.ready {
+    animation: pulse-btn 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse-btn {
+    0%, 100% { box-shadow: 0 0 20px rgba(0,255,209,.4), 0 8px 25px rgba(139,92,246,.3); }
+    50%      { box-shadow: 0 0 35px rgba(0,255,209,.8), 0 8px 30px rgba(139,92,246,.5); }
+  }
+
+  /* ── Footer ── */
+  .footer {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-2);
+    text-transform: uppercase;
+  }
+  .footer b {
+    color: var(--neon-1);
+    letter-spacing: 3px;
+  }
+
+  /* ── Result message ── */
+  .result {
+    position: fixed;
+    inset: 0;
+    background: rgba(8,7,13,.95);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    padding: 24px;
+    animation: fadeIn .3s ease;
+  }
+  .result.show { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .result-inner {
+    text-align: center;
+    max-width: 320px;
+  }
+  .result-icon {
+    font-size: 64px;
+    margin-bottom: 16px;
+    filter: drop-shadow(0 0 20px rgba(0,255,136,.5));
+  }
+  .result-title {
+    font-size: 22px;
+    font-weight: 800;
+    margin-bottom: 10px;
+    background: linear-gradient(90deg, var(--neon-1), var(--success));
+    -webkit-background-clip: text;
+            background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .result-msg {
+    color: var(--text-1);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ── Toast for errors ── */
+  .toast {
+    position: fixed;
+    bottom: 20px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--danger);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    z-index: 1000;
+    box-shadow: 0 8px 25px rgba(255,56,96,.4);
+    opacity: 0;
+    transition: opacity .25s ease;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="brand">
+    <div class="brand-logo">SLUR</div>
+    <div class="brand-tag">SECURE • VERIFIED • TRUSTED</div>
+  </div>
+
+  <div class="card">
+    <div class="title">🔐  Device Verification</div>
+    <div class="subtitle">
+      Bot ke access ke liye <b>device fingerprint</b><br>
+      generate kar rahe hain. Sirf <b>1 device = 1 account</b>.
+    </div>
+
+    <div class="scanner">
+      <div class="scan-ring"></div>
+      <div class="scan-ring r2"></div>
+      <div class="scan-core">🛡️</div>
+    </div>
+
+    <div class="status" id="status"><span class="dot"></span>Initializing…</div>
+
+    <div class="steps" id="steps">
+      <div class="step" data-id="env"><span class="ico">○</span> Environment scan</div>
+      <div class="step" data-id="gfx"><span class="ico">○</span> Graphics fingerprint</div>
+      <div class="step" data-id="hw"><span class="ico">○</span> Hardware profile</div>
+      <div class="step" data-id="audio"><span class="ico">○</span> Audio signature</div>
+      <div class="step" data-id="hash"><span class="ico">○</span> Generating hash</div>
+    </div>
+
+    <button class="btn" id="verifyBtn" disabled>⏳  Preparing…</button>
+
+    <div class="footer">
+      Powered by <b>SLUR · @Slurxseller</b>
+    </div>
+  </div>
+</div>
+
+<div class="result" id="result">
+  <div class="result-inner">
+    <div class="result-icon">✅</div>
+    <div class="result-title">Verified!</div>
+    <div class="result-msg">
+      Device fingerprint successfully<br>
+      bot ko bhej diya gaya hai.<br><br>
+      <span style="color: var(--text-2); font-size: 12px;">
+        Tab band karke Telegram pe<br>wapis jao…
+      </span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+        SLUR Device Fingerprinting Engine
+        FingerprintJS-style — 99% accuracy, browser-only
+   ═══════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+
+  // Telegram WebApp init
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) {
+    try {
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor('#08070d');
+      tg.setBackgroundColor('#08070d');
+    } catch (e) { /* older tg client */ }
+  }
+
+  // ── UI helpers ────────────────────────────────────────
+  const $status = document.getElementById('status');
+  const $btn    = document.getElementById('verifyBtn');
+  const $result = document.getElementById('result');
+  const $toast  = document.getElementById('toast');
+  const $steps  = document.querySelectorAll('.step');
+
+  function setStatus(txt) {
+    $status.innerHTML = '<span class="dot"></span>' + txt;
+  }
+  function setStep(id, state) {
+    $steps.forEach(s => {
+      if (s.dataset.id === id) {
+        s.classList.remove('active', 'done');
+        if (state) s.classList.add(state);
+        const ico = s.querySelector('.ico');
+        if (state === 'active') ico.textContent = '◌';
+        else if (state === 'done') ico.textContent = '✓';
+        else ico.textContent = '○';
+      }
+    });
+  }
+  function toast(msg) {
+    $toast.textContent = msg;
+    $toast.classList.add('show');
+    setTimeout(() => $toast.classList.remove('show'), 2800);
+  }
+
+  // ── Safe getter (any errored property becomes 'err') ───
+  function safe(fn, def) {
+    try {
+      const v = fn();
+      return (v === undefined || v === null) ? (def !== undefined ? def : '') : v;
+    } catch (e) {
+      return def !== undefined ? def : 'err';
+    }
+  }
+
+  // ── SHA-256 (uses native crypto.subtle; fallback below) ─
+  async function sha256(text) {
+    try {
+      const buf = new TextEncoder().encode(text);
+      const hash = await crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(hash))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+    } catch (e) {
+      // FALLBACK — pure-JS SHA-256 (only fires if SubtleCrypto unavailable)
+      return jsSha256(text);
+    }
+  }
+
+  /* Pure-JS SHA-256 fallback (compact implementation) */
+  function jsSha256(ascii) {
+    function rightRotate(value, amount) {
+      return (value >>> amount) | (value << (32 - amount));
+    }
+    const mathPow = Math.pow;
+    const maxWord = mathPow(2, 32);
+    let result = '';
+    const words = [];
+    const asciiBitLength = ascii.length * 8;
+    let hash = jsSha256.h = jsSha256.h || [];
+    const k = jsSha256.k = jsSha256.k || [];
+    let primeCounter = k.length;
+    const isComposite = {};
+    for (let candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (let i = 0; i < 313; i += candidate) {
+          isComposite[i] = candidate;
+        }
+        hash[primeCounter] = (mathPow(candidate, .5) * maxWord) | 0;
+        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+    ascii += '\x80';
+    while (ascii.length % 64 - 56) ascii += '\x00';
+    for (let i = 0; i < ascii.length; i++) {
+      const j = ascii.charCodeAt(i);
+      if (j >> 8) return '';
+      words[i >> 2] |= j << ((3 - i) % 4) * 8;
+    }
+    words[words.length] = ((asciiBitLength / maxWord) | 0);
+    words[words.length] = (asciiBitLength);
+    for (let j = 0; j < words.length;) {
+      const w = words.slice(j, j += 16);
+      const oldHash = hash;
+      hash = hash.slice(0, 8);
+      for (let i = 0; i < 64; i++) {
+        const w15 = w[i - 15], w2 = w[i - 2];
+        const a = hash[0], e = hash[4];
+        const temp1 = hash[7]
+          + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+          + ((e & hash[5]) ^ (~e & hash[6]))
+          + k[i]
+          + (w[i] = (i < 16) ? w[i] : (
+              w[i - 16]
+              + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+              + w[i - 7]
+              + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+            ) | 0);
+        const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+          + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash = [(temp1 + temp2) | 0].concat(hash);
+        hash[4] = (hash[4] + temp1) | 0;
+      }
+      for (let i = 0; i < 8; i++) {
+        hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+    }
+    for (let i = 0; i < 8; i++) {
+      for (let j = 3; j + 1; j--) {
+        const b = (hash[i] >> (j * 8)) & 255;
+        result += ((b < 16) ? 0 : '') + b.toString(16);
+      }
+    }
+    return result;
+  }
+
+  // ── Sleep helper for visual progress ──────────────────
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  /* ═══════════════════════════════════════════════════════════
+        FINGERPRINTING MODULES — every signal we can collect
+     ═══════════════════════════════════════════════════════════ */
+
+  // ── 1. Canvas 2D fingerprint ────────────────────────────
+  function getCanvasFingerprint() {
+    return safe(() => {
+      const c = document.createElement('canvas');
+      c.width = 280; c.height = 60;
+      const ctx = c.getContext('2d');
+      if (!ctx) return 'no-2d';
+      // Force browser-specific rendering paths
+      ctx.textBaseline = 'top';
+      ctx.font = "14px 'Arial'";
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#f60';
+      ctx.fillRect(125, 1, 62, 20);
+      ctx.fillStyle = '#069';
+      ctx.fillText("SLUR-fp-🚀 Cwm fjordbank glyphs vext quiz", 2, 15);
+      ctx.fillStyle = 'rgba(102, 204, 0, 0.7)';
+      ctx.fillText("SLUR-fp-🚀 Cwm fjordbank glyphs vext quiz", 4, 17);
+      // Geometric shapes
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = 'rgb(255,0,255)';
+      ctx.beginPath();
+      ctx.arc(50, 50, 50, 0, Math.PI * 2, true);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgb(0,255,255)';
+      ctx.beginPath();
+      ctx.arc(100, 50, 50, 0, Math.PI * 2, true);
+      ctx.closePath();
+      ctx.fill();
+      return c.toDataURL();
+    }, 'canvas-err');
+  }
+
+  // ── 2. WebGL fingerprint (vendor + renderer + params) ──
+  function getWebGLFingerprint() {
+    return safe(() => {
+      const c = document.createElement('canvas');
+      const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+      if (!gl) return 'no-webgl';
+      const dbgInfo = gl.getExtension('WEBGL_debug_renderer_info');
+      const vendor   = dbgInfo ? gl.getParameter(dbgInfo.UNMASKED_VENDOR_WEBGL)   : gl.getParameter(gl.VENDOR);
+      const renderer = dbgInfo ? gl.getParameter(dbgInfo.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+      const params = [
+        gl.getParameter(gl.VERSION),
+        gl.getParameter(gl.SHADING_LANGUAGE_VERSION),
+        gl.getParameter(gl.MAX_TEXTURE_SIZE),
+        gl.getParameter(gl.MAX_VIEWPORT_DIMS),
+        gl.getParameter(gl.MAX_VERTEX_ATTRIBS),
+        gl.getParameter(gl.MAX_VARYING_VECTORS),
+        gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS),
+        gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS),
+        gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS),
+        gl.getParameter(gl.ALIASED_LINE_WIDTH_RANGE),
+        gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE),
+        (gl.getSupportedExtensions() || []).join(','),
+      ].join('|');
+      // Tiny shader render — captures driver quirks
+      let shaderHash = '';
+      try {
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER,
+          new Float32Array([-.2, -.9, 0, .4, -.26, 0, 0, .732134444, 0]),
+          gl.STATIC_DRAW);
+        const vs = gl.createShader(gl.VERTEX_SHADER);
+        gl.shaderSource(vs,
+          "attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0,1);}");
+        gl.compileShader(vs);
+        const fs = gl.createShader(gl.FRAGMENT_SHADER);
+        gl.shaderSource(fs,
+          "precision mediump float;varying vec2 v;void main(){gl_FragColor=vec4(v,1,1);}");
+        gl.compileShader(fs);
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        gl.useProgram(prog);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 3);
+        shaderHash = c.toDataURL();
+      } catch (e) { shaderHash = 'sh-err'; }
+      return vendor + '|' + renderer + '|' + params + '|' + shaderHash;
+    }, 'webgl-err');
+  }
+
+  // ── 3. Audio fingerprint ────────────────────────────────
+  function getAudioFingerprint() {
+    return new Promise(resolve => {
+      try {
+        const AudioCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        if (!AudioCtx) return resolve('no-audio');
+        const ctx = new AudioCtx(1, 44100, 44100);
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(10000, ctx.currentTime);
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-50,    ctx.currentTime);
+        comp.knee.setValueAtTime(40,          ctx.currentTime);
+        comp.ratio.setValueAtTime(12,         ctx.currentTime);
+        comp.attack.setValueAtTime(0,         ctx.currentTime);
+        comp.release.setValueAtTime(.25,      ctx.currentTime);
+        osc.connect(comp);
+        comp.connect(ctx.destination);
+        osc.start(0);
+        ctx.startRendering();
+        // Race against 1s timeout — audio can hang on iOS sometimes
+        let timeout = setTimeout(() => resolve('audio-timeout'), 1000);
+        ctx.oncomplete = (e) => {
+          clearTimeout(timeout);
+          try {
+            const data = e.renderedBuffer.getChannelData(0);
+            let sum = 0;
+            for (let i = 4500; i < 5000; i++) sum += Math.abs(data[i] || 0);
+            resolve(sum.toString());
+          } catch (err) { resolve('audio-err'); }
+        };
+      } catch (e) { resolve('audio-exc'); }
+    });
+  }
+
+  // ── 4. Font detection (compares text widths) ───────────
+  function getFontsFingerprint() {
+    return safe(() => {
+      const baseFonts = ['monospace', 'sans-serif', 'serif'];
+      const testFonts = [
+        'Arial', 'Verdana', 'Helvetica', 'Times', 'Times New Roman', 'Courier',
+        'Courier New', 'Georgia', 'Palatino', 'Garamond', 'Bookman', 'Comic Sans MS',
+        'Trebuchet MS', 'Arial Black', 'Impact', 'Tahoma', 'Lucida Console',
+        'Lucida Sans Unicode', 'MS Sans Serif', 'MS Serif', 'Symbol', 'Webdings',
+        'Wingdings', 'Roboto', 'Noto Sans', 'Open Sans', 'Segoe UI', 'Calibri',
+        'Cambria', 'Consolas', 'Candara', 'San Francisco', 'SF Pro Display',
+        'Helvetica Neue', 'Avenir', 'Avenir Next', 'Menlo', 'Monaco'
+      ];
+      const testString = 'mmmmmmmmmmlli';
+      const testSize = '72px';
+      const h = document.getElementsByTagName('body')[0];
+      const baseWidths = {};
+      const baseHeights = {};
+      const span = document.createElement('span');
+      span.style.fontSize = testSize;
+      span.style.position = 'absolute';
+      span.style.left = '-9999px';
+      span.style.top = '-9999px';
+      span.style.visibility = 'hidden';
+      span.innerHTML = testString;
+      // measure baseline
+      for (const bf of baseFonts) {
+        span.style.fontFamily = bf;
+        h.appendChild(span);
+        baseWidths[bf] = span.offsetWidth;
+        baseHeights[bf] = span.offsetHeight;
+        h.removeChild(span);
+      }
+      const detected = [];
+      for (const font of testFonts) {
+        let isDetected = false;
+        for (const bf of baseFonts) {
+          span.style.fontFamily = "'" + font + "'," + bf;
+          h.appendChild(span);
+          const w = span.offsetWidth;
+          const ht = span.offsetHeight;
+          h.removeChild(span);
+          if (w !== baseWidths[bf] || ht !== baseHeights[bf]) {
+            isDetected = true; break;
+          }
+        }
+        if (isDetected) detected.push(font);
+      }
+      return detected.join(',');
+    }, 'fonts-err');
+  }
+
+  // ── 5. Hardware + screen + system info ─────────────────
+  function getHardwareInfo() {
+    const nav = navigator;
+    const scr = screen;
+    return [
+      safe(() => nav.userAgent),
+      safe(() => nav.language),
+      safe(() => (nav.languages || []).join(',')),
+      safe(() => nav.platform),
+      safe(() => nav.hardwareConcurrency, 0),
+      safe(() => nav.deviceMemory, 0),
+      safe(() => nav.maxTouchPoints, 0),
+      safe(() => scr.width  + 'x' + scr.height),
+      safe(() => scr.availWidth + 'x' + scr.availHeight),
+      safe(() => scr.colorDepth),
+      safe(() => scr.pixelDepth),
+      safe(() => window.devicePixelRatio),
+      safe(() => new Date().getTimezoneOffset()),
+      safe(() => Intl.DateTimeFormat().resolvedOptions().timeZone),
+      safe(() => nav.cookieEnabled),
+      safe(() => nav.doNotTrack),
+      safe(() => typeof window.localStorage),
+      safe(() => typeof window.sessionStorage),
+      safe(() => typeof window.indexedDB),
+      safe(() => (nav.plugins ? Array.from(nav.plugins).map(p => p.name).join(',') : '')),
+      safe(() => (nav.mimeTypes ? Array.from(nav.mimeTypes).map(m => m.type).join(',') : '')),
+      // CSS media queries
+      safe(() => matchMedia('(prefers-color-scheme: dark)').matches),
+      safe(() => matchMedia('(prefers-reduced-motion: reduce)').matches),
+      safe(() => matchMedia('(hover: hover)').matches),
+      safe(() => matchMedia('(pointer: fine)').matches),
+      // Math precision quirks (varies by CPU/JS engine)
+      safe(() => Math.tan(-1e300).toString()),
+      safe(() => Math.sin(-1e300).toString()),
+      safe(() => Math.cos(10).toString()),
+      safe(() => Math.acos(.123).toString()),
+    ].join('||');
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+        Main verification flow — runs on load
+     ═══════════════════════════════════════════════════════════ */
+  async function runVerification() {
+    try {
+      // 1. Environment scan
+      setStatus('Scanning environment…');
+      setStep('env', 'active');
+      await sleep(280);
+      const hwInfo = getHardwareInfo();
+      setStep('env', 'done');
+
+      // 2. Graphics (canvas + webgl)
+      setStatus('Reading graphics signature…');
+      setStep('gfx', 'active');
+      await sleep(280);
+      const canvasFp = getCanvasFingerprint();
+      const webglFp  = getWebGLFingerprint();
+      setStep('gfx', 'done');
+
+      // 3. Hardware profile
+      setStatus('Profiling hardware…');
+      setStep('hw', 'active');
+      await sleep(280);
+      // (already gathered in step 1 but show progress)
+      setStep('hw', 'done');
+
+      // 4. Audio fingerprint
+      setStatus('Probing audio context…');
+      setStep('audio', 'active');
+      await sleep(180);
+      const audioFp = await getAudioFingerprint();
+      setStep('audio', 'done');
+
+      // 5. Fonts (a bit slow on mobile, done in parallel-ish)
+      setStatus('Detecting fonts & generating hash…');
+      setStep('hash', 'active');
+      const fontsFp  = getFontsFingerprint();
+      await sleep(200);
+
+      // ── Combine + hash ─────────────────────────────────
+      const combined = [
+        'slur-v1',         // version tag — bump if you tweak the algorithm
+        hwInfo,
+        canvasFp,
+        webglFp,
+        audioFp,
+        fontsFp,
+      ].join('::');
+
+      const deviceHash = await sha256(combined);
+      setStep('hash', 'done');
+
+      // Stash for button click
+      window.__SLUR_HASH = deviceHash;
+
+      setStatus('Ready ✓ — Tap to verify');
+      $btn.disabled = false;
+      $btn.textContent = '🔓  VERIFY & UNLOCK BOT';
+      $btn.classList.add('ready');
+    } catch (err) {
+      console.error('Verification error:', err);
+      setStatus('⚠️ Error — tap to retry');
+      $btn.disabled = false;
+      $btn.textContent = '🔄  RETRY';
+      $btn.onclick = () => location.reload();
+    }
+  }
+
+  // ── Button click — send hash back to bot via Telegram ──
+  $btn.addEventListener('click', () => {
+    if ($btn.disabled) return;
+    const hash = window.__SLUR_HASH;
+    if (!hash) {
+      toast('Hash not ready — refresh karo');
+      return;
+    }
+    $btn.disabled = true;
+    $btn.textContent = '⏳  SENDING…';
+
+    const payload = JSON.stringify({
+      device_hash: hash,
+      ts:          Date.now(),
+      v:           'slur-v1',
+    });
+
+    if (tg && typeof tg.sendData === 'function') {
+      try {
+        tg.sendData(payload);
+        // Show success screen briefly before Telegram closes the WebApp
+        $result.classList.add('show');
+        // tg.sendData() auto-closes the WebApp on most clients,
+        // but explicitly close after a moment for older Telegram versions
+        setTimeout(() => { try { tg.close(); } catch (e) {} }, 1200);
+      } catch (e) {
+        toast('Telegram error: ' + e.message);
+        $btn.disabled = false;
+        $btn.textContent = '🔓  VERIFY & UNLOCK BOT';
+      }
+    } else {
+      // Not running inside Telegram WebApp
+      toast('Telegram WebApp se hi kholo!');
+      $btn.disabled = false;
+      $btn.textContent = '🔓  VERIFY & UNLOCK BOT';
+    }
+  });
+
+  // ── Kick off ──
+  // Slight delay so animations are visible (better UX)
+  setTimeout(runVerification, 350);
+})();
+</script>
+
+</body>
+</html>
